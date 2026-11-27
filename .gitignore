@@ -1,12 +1,16 @@
-/Express-Server/node_modules
-/Express-Server/public
-/Express-Server/data
+/legacy/Express-Server/node_modules
+/legacy/Express-Server/public
+/legacy/Express-Server/data
 
-/Angular-UI/node_modules
-/Angular-UI/.angular
-/Angular-UI/dist
-/Angular-UI/dist-desktop
-/Angular-UI/dist-hosted
-/Angular-UI/settings.json
-/Angular-UI/transactions.json
-/Angular-UI/electron-published
+/legacy/Angular-UI/node_modules
+/legacy/Angular-UI/.angular
+/legacy/Angular-UI/dist
+/legacy/Angular-UI/dist-desktop
+/legacy/Angular-UI/dist-hosted
+/legacy/Angular-UI/settings.json
+/legacy/Angular-UI/transactions.json
+/legacy/Angular-UI/electron-published
+/bin
+/backend/internal/webui/dist
+/frontend/node_modules
+/data
