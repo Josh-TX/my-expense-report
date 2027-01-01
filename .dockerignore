@@ -1,0 +1,6 @@
+.git
+data
+bin
+frontend/node_modules
+backend/internal/webui/dist
+**/__debug_bin*
