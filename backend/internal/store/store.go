@@ -35,8 +35,16 @@ type Transaction struct {
 	Amount       int64        `json:"amount"`
 	ImportDate   string       `json:"importDate"`
 	ImportFrom   string       `json:"importFrom"`
+	Source       string       `json:"source"`                       // SourcePlaid, SourceCSV, or SourceManual
+	PlaidTxnID   string       `json:"plaidTransactionId,omitempty"` // only for SourcePlaid
 	ManualSubcat *Subcategory `json:"manualSubcategory,omitempty"`
 }
+
+const (
+	SourcePlaid  = "plaid"
+	SourceCSV    = "csv"
+	SourceManual = "manual"
+)
 
 type Rule struct {
 	ID         int    `json:"id"` // runtime only; not persisted
@@ -57,6 +65,8 @@ type diskTransaction struct {
 	Amount       int64        `json:"amount"`
 	ImportDate   string       `json:"importDate"`
 	ImportFrom   string       `json:"importFrom"`
+	Source       string       `json:"source,omitempty"`
+	PlaidTxnID   string       `json:"plaidTransactionId,omitempty"`
 	ManualSubcat *Subcategory `json:"manualSubcategory,omitempty"`
 }
 
@@ -73,6 +83,9 @@ type Store struct {
 	trxns    collection[Transaction]
 	rules    collection[Rule]
 	settings json.RawMessage
+
+	plaidItems  []PlaidItem
+	plaidSecret string
 }
 
 // Open creates dir if missing and loads existing data.
@@ -87,9 +100,13 @@ func Open(dir string) (*Store, error) {
 		return nil, err
 	}
 	for _, d := range dt {
+		if d.Source == "" {
+			d.Source = SourceCSV // data predating the source field
+		}
 		s.trxns.Items = append(s.trxns.Items, Transaction{
 			ID: s.trxns.NextID, Date: d.Date, Name: d.Name, Amount: d.Amount,
-			ImportDate: d.ImportDate, ImportFrom: d.ImportFrom, ManualSubcat: d.ManualSubcat,
+			ImportDate: d.ImportDate, ImportFrom: d.ImportFrom, Source: d.Source, PlaidTxnID: d.PlaidTxnID,
+			ManualSubcat: d.ManualSubcat,
 		})
 		s.trxns.NextID++
 	}
@@ -105,6 +122,9 @@ func Open(dir string) (*Store, error) {
 	if err == nil {
 		s.settings = b
 	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	if err := s.loadPlaid(); err != nil {
 		return nil, err
 	}
 	return s, nil
@@ -161,7 +181,7 @@ func (s *Store) write(name string, data []byte) error {
 func (s *Store) saveTrxns() error {
 	out := make([]diskTransaction, 0, len(s.trxns.Items))
 	for _, t := range s.trxns.Items {
-		out = append(out, diskTransaction{t.Date, t.Name, t.Amount, t.ImportDate, t.ImportFrom, t.ManualSubcat})
+		out = append(out, diskTransaction{t.Date, t.Name, t.Amount, t.ImportDate, t.ImportFrom, t.Source, t.PlaidTxnID, t.ManualSubcat})
 	}
 	b, err := json.MarshalIndent(out, "", " ")
 	if err != nil {
@@ -249,6 +269,7 @@ func (s *Store) UpdateTransaction(id int, t Transaction) (Transaction, error) {
 			continue
 		}
 		t.ID = id
+		t.Source, t.PlaidTxnID = old.Source, old.PlaidTxnID
 		if t.ManualSubcat != nil {
 			c, sc := s.normalize(t.ManualSubcat.CatName, t.ManualSubcat.SubcatName)
 			t.ManualSubcat = &Subcategory{c, sc}

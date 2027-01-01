@@ -38,13 +38,13 @@ button.selected { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(
 button.icon { padding: 7px 8px; background: transparent; border-color: transparent; }
 button.sm { padding: 2px 8px; font-size: 12px; }
 
-input[type='text'], input[type='number'], input[type='date'], select, input:not([type]) {
+input[type='text'], input[type='password'], input[type='number'], input[type='date'], select, input:not([type]) {
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
   border-radius: 4px; padding: 7px 8px; min-width: 0;
 }
 input:focus, select:focus { outline: none; border-color: var(--primary); }
-label.field { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 2px; }
-label.field input, label.field select { font-size: 14px; }
+label.field, div.field { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 2px; }
+label.field input, label.field select, div.field input, div.field button { font-size: 14px; }
 label.toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 
 table.table { width: 100%; border-collapse: collapse; background: var(--surface); }
@@ -105,3 +105,4 @@ table.report thead tr:not(.sticky-header) th { top: 0; }
 .donut-filter { position: absolute; bottom: 0; left: 0; }
 .donut-subcat { position: absolute; bottom: 15px; right: 0; }
 .col-between { display: flex; flex-direction: column; justify-content: space-between; }
+.plaid-warn { color: var(--danger); font-weight: bold; }

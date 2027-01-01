@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -10,6 +11,7 @@ import (
 
 	"my-expense-report/backend/internal/api"
 	"my-expense-report/backend/internal/config"
+	"my-expense-report/backend/internal/plaid"
 	"my-expense-report/backend/internal/store"
 	"my-expense-report/backend/internal/webui"
 )
@@ -28,7 +30,9 @@ func main() {
 	}
 	log.Printf("my-expense-report %s, data dir %s", version, cfg.DataDir)
 
-	apiH := api.Handler(s)
+	ps := plaid.NewService(s)
+	go ps.Run(context.Background())
+	apiH := api.Handler(s, ps)
 	ui := webui.Handler()
 	mux := http.NewServeMux()
 	mux.Handle("/api/", apiH)

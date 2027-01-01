@@ -6,6 +6,9 @@ export type Settings = {
   reportColorSevereZScore: number
 }
 
+/** Stored in the same settings.json; the backend reads these for Plaid. Not part of the numeric settings UI. */
+export type PlaidSettings = { plaidClientId?: string; plaidEnv?: string }
+
 export const DEFAULT_SETTINGS: Settings = {
   recentMonthCount: 24,
   maxGraphCategories: 8,

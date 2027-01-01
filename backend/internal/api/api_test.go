@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"my-expense-report/backend/internal/plaid"
 	"my-expense-report/backend/internal/store"
 )
 
@@ -26,7 +27,7 @@ func TestFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := Handler(s)
+	h := Handler(s, plaid.NewService(s))
 
 	// rules: normalization + duplicate
 	w := do(t, h, "POST", "/api/category-rules", `{"catName":"Food","subcatName":"Groceries","text":"Kroger"}`)
@@ -89,13 +90,13 @@ func TestFlow(t *testing.T) {
 	if s2.Epoch() == s.Epoch() {
 		t.Fatal("epoch should change on reopen")
 	}
-	if w = do(t, Handler(s2), "POST", "/api/transactions/bulk-delete", `{"ids":[1]}`); w.Code != 200 {
+	if w = do(t, Handler(s2, plaid.NewService(s2)), "POST", "/api/transactions/bulk-delete", `{"ids":[1]}`); w.Code != 200 {
 		t.Fatalf("no-epoch mutation: %d", w.Code)
 	}
 	req := httptest.NewRequest("POST", "/api/transactions/bulk-delete", strings.NewReader(`{"ids":[1]}`))
 	req.Header.Set("X-Epoch", s.Epoch())
 	rec := httptest.NewRecorder()
-	Handler(s2).ServeHTTP(rec, req)
+	Handler(s2, plaid.NewService(s2)).ServeHTTP(rec, req)
 	if rec.Code != 409 {
 		t.Fatalf("stale epoch: %d", rec.Code)
 	}
@@ -118,7 +119,7 @@ func TestBulk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := Handler(s)
+	h := Handler(s, plaid.NewService(s))
 	do(t, h, "POST", "/api/transactions/bulk", `[{"date":"2024-03-01","name":"a","amount":100},{"date":"2024-03-02","name":"b","amount":200},{"date":"2024-03-03","name":"c","amount":300}]`)
 
 	if w := do(t, h, "POST", "/api/transactions/bulk-update-amount", `{"ids":[1,2],"negate":true}`); w.Code != 200 {

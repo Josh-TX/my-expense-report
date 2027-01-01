@@ -35,6 +35,7 @@ async function submit() {
       name: name.value.trim(),
       amount: dollarsToCents(amount.value!),
       importFrom: 'manually added',
+      source: 'manual',
       manualSubcategory: cat ? { catName: cat, subcatName: sub } : null,
     },
   ])

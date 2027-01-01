@@ -11,16 +11,20 @@ import (
 	"strings"
 	"time"
 
+	"my-expense-report/backend/internal/plaid"
 	"my-expense-report/backend/internal/store"
 )
 
 const maxBody = 100 << 20
 
-type API struct{ s *store.Store }
+type API struct {
+	s *store.Store
+	p *plaid.Service
+}
 
 // Handler returns a mux with all /api routes registered.
-func Handler(s *store.Store) http.Handler {
-	a := &API{s}
+func Handler(s *store.Store, p *plaid.Service) http.Handler {
+	a := &API{s, p}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/transactions", a.listTransactions)
 	mux.HandleFunc("POST /api/transactions", a.addTransaction)
@@ -40,6 +44,8 @@ func Handler(s *store.Store) http.Handler {
 
 	mux.HandleFunc("GET /api/settings", a.getSettings)
 	mux.HandleFunc("PUT /api/settings", a.putSettings)
+
+	a.registerPlaid(mux)
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
@@ -118,6 +124,13 @@ func validateTransaction(t *store.Transaction) string {
 	t.Name = strings.TrimSpace(t.Name)
 	if t.Name == "" {
 		return "name is required"
+	}
+	switch t.Source {
+	case "":
+		t.Source = store.SourceCSV
+	case store.SourceCSV, store.SourceManual:
+	default:
+		return "source must be csv or manual"
 	}
 	if t.ImportDate == "" {
 		t.ImportDate = time.Now().UTC().Format(time.RFC3339)

@@ -122,7 +122,7 @@ async function importSelected() {
   const sign = expensesAreNegative.value ? -1 : 1
   const items = [...selected.value].map((r) => {
     const sub = r.catName && r.subcatName && r.subcatName.toLowerCase() !== 'uncategorized' ? { catName: r.catName, subcatName: r.subcatName } : null
-    return { date: r.date, name: r.name, amount: r.amount * sign, importFrom: g.filename, manualSubcategory: sub }
+    return { date: r.date, name: r.name, amount: r.amount * sign, importFrom: g.filename, source: 'csv' as const, manualSubcategory: sub }
   })
   if (await addTransactions(items)) {
     toast(`Imported ${items.length} Transactions`)

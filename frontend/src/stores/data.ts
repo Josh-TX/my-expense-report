@@ -1,18 +1,18 @@
 import { computed, ref } from 'vue'
-import { api, type NewRule, type NewTransaction } from '../api/client'
+import { api, type NewRule, type NewTransaction, type PlaidItemView } from '../api/client'
 import {
   buildSubcategories, isUncategorized, resolveTransactions,
   type ResolvedTransaction, type Rule, type Subcategory, type Transaction,
 } from '../lib/categories'
 import { buildColorMap } from '../lib/colors'
-import { DEFAULT_SETTINGS, type Settings } from '../lib/settings'
+import { DEFAULT_SETTINGS, type PlaidSettings, type Settings } from '../lib/settings'
 import { createStats } from '../lib/stats'
 import { buildDupSet } from '../lib/dedupe'
 import { toast } from './toast'
 
 const rawTransactions = ref<Transaction[]>([])
 export const rules = ref<Rule[]>([])
-export const settings = ref<Settings>({ ...DEFAULT_SETTINGS })
+export const settings = ref<Settings & PlaidSettings>({ ...DEFAULT_SETTINGS })
 export const loaded = ref(false)
 export const loadError = ref('')
 
@@ -28,13 +28,28 @@ export const stats = computed(() => createStats(transactions.value, settings.val
 
 export const colorFor = computed(() => buildColorMap(transactions.value))
 
+export const plaidItems = ref<PlaidItemView[]>([])
+export const plaidHasSecret = ref(false)
+export const plaidErrorCount = computed(() => plaidItems.value.filter((i) => i.lastError).length)
+
+export async function loadPlaid() {
+  try {
+    const p = await api.getPlaid()
+    plaidItems.value = p.items
+    plaidHasSecret.value = p.hasSecret
+  } catch {
+    /* non-critical */
+  }
+}
+
 export async function loadAll() {
   try {
     const [t, r, st] = await Promise.all([api.listTransactions(), api.listRules(), api.getSettings()])
     rawTransactions.value = t
     rules.value = r
-    settings.value = { ...DEFAULT_SETTINGS, ...(st as Partial<Settings>) }
+    settings.value = { ...DEFAULT_SETTINGS, ...(st as Partial<Settings & PlaidSettings>) }
     loadError.value = ''
+    loadPlaid()
   } catch (e) {
     loadError.value = (e as Error).message
   } finally {
@@ -68,7 +83,7 @@ export const moveRule = (id: number, to: 'top' | 'bottom') => mutate(() => api.m
 let settingsTimer: ReturnType<typeof setTimeout> | undefined
 
 /** Applies settings locally right away, and persists after a short debounce. */
-export function updateSettings(patch: Partial<Settings>) {
+export function updateSettings(patch: Partial<Settings & PlaidSettings>) {
   settings.value = { ...settings.value, ...patch }
   clearTimeout(settingsTimer)
   settingsTimer = setTimeout(flushSettings, 400)

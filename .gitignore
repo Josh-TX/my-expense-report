@@ -14,3 +14,4 @@
 /backend/internal/webui/dist
 /frontend/node_modules
 /data
+__debug_bin*
