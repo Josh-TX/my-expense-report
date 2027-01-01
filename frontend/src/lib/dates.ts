@@ -35,6 +35,12 @@ export function parseDate(input: string): string | undefined {
   return undefined
 }
 
+/** "2024-03-01", -1 -> "2024-02-29" */
+export function addDays(s: string, days: number): string {
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
 /** "2024-03-05" -> "3/5/24" */
 export function formatDate(s: string): string {
   const [y, m, d] = s.split('-')

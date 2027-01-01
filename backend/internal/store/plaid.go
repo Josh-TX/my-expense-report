@@ -190,6 +190,7 @@ func (s *Store) ApplyPlaidSync(itemID string, res PlaidSync) (int, error) {
 			}
 			byPlaidID[t.PlaidTxnID] = len(next)
 		} else if d, err := time.Parse("2006-01-02", t.Date); err == nil {
+			d = d.AddDate(0, 0, -t.DateShift) // match on the source date
 			a := int64(math.Abs(float64(t.Amount)))
 			nonPlaid[a] = append(nonPlaid[a], d)
 		}
@@ -200,6 +201,9 @@ func (s *Store) ApplyPlaidSync(itemID string, res PlaidSync) (int, error) {
 	for _, m := range res.Modified {
 		if i, ok := byPlaidID[m.PlaidTxnID]; ok {
 			next[i].Date, next[i].Name, next[i].Amount, next[i].ImportFrom = m.Date, m.Name, m.Amount, m.ImportFrom
+			if d, err := time.Parse("2006-01-02", m.Date); err == nil {
+				next[i].Date = shiftDate(d, next[i].DateShift) // keep the user's shift
+			}
 		} else {
 			candidates = append(candidates, m)
 		}

@@ -73,6 +73,7 @@ export const addTransactions = (items: NewTransaction[]) => mutate(() => api.add
 export const deleteTransactions = (ids: number[]) => mutate(() => api.deleteTransactions(ids))
 export const setManualCategory = (ids: number[], sub: Subcategory | null) => mutate(() => api.setManualCategory(ids, sub))
 export const setAmount = (ids: number[], cents: number) => mutate(() => api.setAmount(ids, cents))
+export const shiftDates = (ids: number[], days: number) => mutate(() => api.shiftDates(ids, days))
 export const negateAmounts = (ids: number[]) => mutate(() => api.negateAmounts(ids))
 
 export const addRules = (items: NewRule[], replace = false) => mutate(() => api.addRules(items, replace))

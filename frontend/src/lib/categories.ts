@@ -6,6 +6,7 @@ export type Transaction = {
   name: string
   amount: number
   importDate: string
+  dateShift?: number
   importFrom: string
   source?: 'plaid' | 'csv' | 'manual'
   manualSubcategory?: Subcategory | null

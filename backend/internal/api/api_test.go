@@ -143,6 +143,16 @@ func TestBulk(t *testing.T) {
 		t.Fatalf("delete: %d %s", w.Code, w.Body)
 	}
 
+	// date shift crosses month boundaries and accumulates
+	do(t, h, "POST", "/api/transactions/bulk-shift-date", `{"ids":[2],"days":-2}`)
+	do(t, h, "POST", "/api/transactions/bulk-shift-date", `{"ids":[2],"days":-1}`)
+	if got := s.Transactions()[0]; got.Date != "2024-02-28" || got.DateShift != -3 {
+		t.Fatalf("shift: %+v", got)
+	}
+	if w := do(t, h, "POST", "/api/transactions/bulk-shift-date", `{"ids":[2],"days":0}`); w.Code != 400 {
+		t.Fatalf("zero shift: %d", w.Code)
+	}
+
 	// rules: bulk add (skips dupes), move, replace
 	w = do(t, h, "POST", "/api/category-rules/bulk", `{"rules":[{"catName":"A","subcatName":"x","text":"one"},{"catName":"A","subcatName":"x","text":"ONE"},{"catName":"B","subcatName":"y","text":"two"}]}`)
 	var added []store.Rule

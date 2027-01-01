@@ -63,6 +63,8 @@ export const api = {
     request<{ affected: number }>('POST', '/api/transactions/bulk-update-category', { ids, manualSubcategory }),
   setAmount: (ids: number[], amount: number) =>
     request<{ affected: number }>('POST', '/api/transactions/bulk-update-amount', { ids, amount }),
+  shiftDates: (ids: number[], days: number) =>
+    request<{ affected: number }>('POST', '/api/transactions/bulk-shift-date', { ids, days }),
   negateAmounts: (ids: number[]) =>
     request<{ affected: number }>('POST', '/api/transactions/bulk-update-amount', { ids, negate: true }),
 

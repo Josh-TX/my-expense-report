@@ -32,6 +32,7 @@ func Handler(s *store.Store, p *plaid.Service) http.Handler {
 	mux.HandleFunc("POST /api/transactions/bulk-delete", a.bulkDelete)
 	mux.HandleFunc("POST /api/transactions/bulk-update-category", a.bulkUpdateCategory)
 	mux.HandleFunc("POST /api/transactions/bulk-update-amount", a.bulkUpdateAmount)
+	mux.HandleFunc("POST /api/transactions/bulk-shift-date", a.bulkShiftDate)
 	mux.HandleFunc("PUT /api/transactions/{id}", a.updateTransaction)
 	mux.HandleFunc("DELETE /api/transactions/{id}", a.deleteTransaction)
 
@@ -283,6 +284,26 @@ func (a *API) bulkUpdateAmount(w http.ResponseWriter, r *http.Request) {
 		amt = *req.Amount
 	}
 	n, err := a.s.EditAmounts(req.IDs, amt, req.Negate)
+	if err != nil {
+		storeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"affected": n})
+}
+
+func (a *API) bulkShiftDate(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		IDs  []int `json:"ids"`
+		Days int   `json:"days"`
+	}
+	if !decode(w, r, &req) {
+		return
+	}
+	if req.Days == 0 || req.Days < -366 || req.Days > 366 {
+		writeError(w, http.StatusBadRequest, "days must be nonzero and within 366")
+		return
+	}
+	n, err := a.s.ShiftDates(req.IDs, req.Days)
 	if err != nil {
 		storeError(w, err)
 		return

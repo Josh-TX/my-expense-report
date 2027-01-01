@@ -106,3 +106,6 @@ table.report thead tr:not(.sticky-header) th { top: 0; }
 .donut-subcat { position: absolute; bottom: 15px; right: 0; }
 .col-between { display: flex; flex-direction: column; justify-content: space-between; }
 .plaid-warn { color: var(--danger); font-weight: bold; }
+input.no-spin { appearance: textfield; -moz-appearance: textfield; }
+input.no-spin::-webkit-inner-spin-button, input.no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+table.trxn-table input[type='checkbox'] { display: block; width: 18px; height: 18px; margin: 0; cursor: pointer; }

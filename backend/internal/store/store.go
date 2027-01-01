@@ -37,6 +37,7 @@ type Transaction struct {
 	ImportFrom   string       `json:"importFrom"`
 	Source       string       `json:"source"`                       // SourcePlaid, SourceCSV, or SourceManual
 	PlaidTxnID   string       `json:"plaidTransactionId,omitempty"` // only for SourcePlaid
+	DateShift    int          `json:"dateShift,omitempty"`          // days the user moved Date from the source date
 	ManualSubcat *Subcategory `json:"manualSubcategory,omitempty"`
 }
 
@@ -67,6 +68,7 @@ type diskTransaction struct {
 	ImportFrom   string       `json:"importFrom"`
 	Source       string       `json:"source,omitempty"`
 	PlaidTxnID   string       `json:"plaidTransactionId,omitempty"`
+	DateShift    int          `json:"dateShift,omitempty"` // days the user moved Date from the source date
 	ManualSubcat *Subcategory `json:"manualSubcategory,omitempty"`
 }
 
@@ -106,7 +108,7 @@ func Open(dir string) (*Store, error) {
 		s.trxns.Items = append(s.trxns.Items, Transaction{
 			ID: s.trxns.NextID, Date: d.Date, Name: d.Name, Amount: d.Amount,
 			ImportDate: d.ImportDate, ImportFrom: d.ImportFrom, Source: d.Source, PlaidTxnID: d.PlaidTxnID,
-			ManualSubcat: d.ManualSubcat,
+			DateShift: d.DateShift, ManualSubcat: d.ManualSubcat,
 		})
 		s.trxns.NextID++
 	}
@@ -181,7 +183,7 @@ func (s *Store) write(name string, data []byte) error {
 func (s *Store) saveTrxns() error {
 	out := make([]diskTransaction, 0, len(s.trxns.Items))
 	for _, t := range s.trxns.Items {
-		out = append(out, diskTransaction{t.Date, t.Name, t.Amount, t.ImportDate, t.ImportFrom, t.Source, t.PlaidTxnID, t.ManualSubcat})
+		out = append(out, diskTransaction{t.Date, t.Name, t.Amount, t.ImportDate, t.ImportFrom, t.Source, t.PlaidTxnID, t.DateShift, t.ManualSubcat})
 	}
 	b, err := json.MarshalIndent(out, "", " ")
 	if err != nil {
@@ -269,7 +271,7 @@ func (s *Store) UpdateTransaction(id int, t Transaction) (Transaction, error) {
 			continue
 		}
 		t.ID = id
-		t.Source, t.PlaidTxnID = old.Source, old.PlaidTxnID
+		t.Source, t.PlaidTxnID, t.DateShift = old.Source, old.PlaidTxnID, old.DateShift
 		if t.ManualSubcat != nil {
 			c, sc := s.normalize(t.ManualSubcat.CatName, t.ManualSubcat.SubcatName)
 			t.ManualSubcat = &Subcategory{c, sc}
@@ -356,6 +358,20 @@ func (s *Store) EditAmounts(ids []int, amount int64, negate bool) (int, error) {
 		}
 	})
 }
+
+// ShiftDates moves the date of the given transactions by days (negative is earlier).
+func (s *Store) ShiftDates(ids []int, days int) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.editTransactions(ids, func(t *Transaction) {
+		if d, err := time.Parse("2006-01-02", t.Date); err == nil {
+			t.Date = shiftDate(d, days)
+			t.DateShift += days
+		}
+	})
+}
+
+func shiftDate(d time.Time, days int) string { return d.AddDate(0, 0, days).Format("2006-01-02") }
 
 // editTransactions applies fn to matching transactions and persists; rolls back on write failure.
 func (s *Store) editTransactions(ids []int, fn func(*Transaction)) (int, error) {
